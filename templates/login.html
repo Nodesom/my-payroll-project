@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Al Ghalib{% endblock %}
+{% block body %}
+<div class="login">
+  <section class="login-left">
+    <div class="login-logo">
+      <img src="{{ url_for('static', filename='logo.png') }}" alt="Al Ghalib Trading Agencies Co. Ltd.">
+    </div>
+    <div class="login-foot">
+      <span>© 2026 Al Ghalib</span>
+      <span><svg class="ic" width="14" height="14" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Your data, protected.</span>
+    </div>
+  </section>
+
+  <section class="login-right">
+    <div class="login-box">
+      <div class="login-ic">
+        <svg class="ic" width="22" height="22" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+      </div>
+      <h2>Welcome Back</h2>
+      <p class="sub">Please enter your details to sign in</p>
+      {% for m in get_flashed_messages() %}<div class="toast">{{ m }}</div>{% endfor %}
+      <form method="post">
+        <label>Username or Email</label>
+        <input name="username" placeholder="Enter your username or email" required autofocus>
+        <label>Password</label>
+        <div class="pass">
+          <input id="pw" name="password" type="password" placeholder="Enter your password" required>
+          <button type="button" class="eye" data-toggle-pass="pw">
+            <svg class="ic" width="18" height="18" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div class="row-between">
+          <label class="check"><input type="checkbox" name="remember"> Remember me</label>
+          <a class="link" href="#" onclick="alert('Please contact your administrator to reset your password.');return false;">Forgot Password?</a>
+        </div>
+        <button class="btn primary block">
+          <svg class="ic" width="16" height="16" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg> Sign In
+        </button>
+      </form>
+      <div class="secure-note">
+        <svg class="ic" width="13" height="13" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Secure access to your payroll workspace
+      </div>
+    </div>
+    <div class="login-links"><a href="#">Privacy Policy</a><a href="#">Terms of Service</a></div>
+  </section>
+</div>
+{% endblock %}

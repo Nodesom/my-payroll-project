@@ -1,0 +1,87 @@
+{% extends "shell.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}My dashboard · Al Ghalib{% endblock %}
+{% block main %}
+<div class="page-head">
+  <div>
+    <h1>Welcome, {{ u.full_name }}</h1>
+    <p class="sub">Here is your current monthly salary breakdown</p>
+  </div>
+  <div class="head-meta">Employee ID: {{ u.emp_code }} <span class="pill"><i class="dot"></i>Employee</span></div>
+</div>
+
+<div class="two">
+  <section class="card" id="payslip">
+    <div class="card-head">
+      <h3>{{ icon('file', 20) }} Payslip - {{ month|month_label }}</h3>
+      <span class="status {{ 'paid' if paid else 'pending' }}"><i class="dot"></i>{{ 'Paid' if paid else 'Pending' }}</span>
+    </div>
+    <div class="payslip">
+      <div class="ps-left">
+        <div class="ps-row"><span>Base Salary:</span><b>{{ pay.base|money }}</b></div>
+        <div class="ps-row"><span>Bonus / Allowance:</span><b class="green">+{{ pay.bonus|money }}</b></div>
+        <div class="ps-row"><span>Deductions:</span><b>-{{ pay.deductions|money }}</b></div>
+        <div class="fine">{{ icon('info', 13) }} All amounts are in USD.</div>
+        <div class="fine">{{ icon('info', 13) }}
+          {% if paid %}{{ month|month_label }} bonus: {{ info.pool|money }} pool divided equally among {{ info.count }} employees.
+          {% else %}No bonus has been distributed for {{ month|month_label }} yet.{% endif %}
+        </div>
+        <div class="fine plain">Pay period: {{ period }}</div>
+      </div>
+      <div class="ps-right">
+        <div class="take">
+          <small>Your take-home pay</small>
+          <h2>Total Net Pay: {{ pay.net|money }}</h2>
+          <small>{{ icon('check', 13) }}
+            {% if paid %}Paid on {{ info.row.applied_at|long_date }}{% else %}Waiting for payroll approval{% endif %}</small>
+        </div>
+        <button class="btn primary" onclick="window.print()">{{ icon('download', 16) }} Download PDF Payslip</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card profile" id="profile">
+    <div class="who">
+      <span class="avatar big">{{ u.full_name|initials }}</span>
+      <div><b>{{ u.full_name }}</b><small>{{ u.job_title or '—' }}</small></div>
+    </div>
+    <div class="kv"><span>Department</span><b>{{ u.department or '—' }}</b></div>
+    <div class="kv"><span>Employee ID</span><b>{{ u.emp_code }}</b></div>
+    <div class="kv"><span>Payment method</span><b>{{ u.payment_method }}</b></div>
+    <div class="kv"><span>Account ending</span><b>{% if u.account_last4 %}•••• {{ u.account_last4 }}{% else %}—{% endif %}</b></div>
+    <a class="link small" href="#">{{ icon('help', 14) }} Questions about your pay? Contact HR {{ icon('ext', 12) }}</a>
+  </section>
+</div>
+
+<section class="card flush">
+  <div class="card-head pad">
+    <h3>Payment History <small class="mut">Your recent salary payments</small></h3>
+    <form method="get" class="select-wrap">
+      {{ icon('calendar', 15) }}
+      <select name="year" onchange="this.form.submit()">
+        {% for y in years %}<option value="{{ y }}" {{ 'selected' if y == year }}>{{ y }}</option>{% endfor %}
+      </select>
+    </form>
+  </div>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Month / Year</th><th>Base Amount</th><th>Bonus</th><th>Net Paid</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for h in history %}
+        <tr>
+          <td><b>{{ h.month|month_label }}</b></td>
+          <td>{{ h.base|money }}</td>
+          <td class="green">+{{ h.bonus|money }}</td>
+          <td><b>{{ h.net|money }}</b></td>
+          <td><span class="status {{ 'paid' if h.status == 'Paid' else 'pending' }}"><i class="dot"></i>{{ h.status }}</span></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="empty">No payments for this year yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-foot"><span>All payments include your monthly deduction.</span><span>Showing {{ history|length }} recent payments</span></div>
+</section>
+<p class="privacy">{{ icon('shield', 14) }} Your salary information is private and securely stored.</p>
+{% endblock %}

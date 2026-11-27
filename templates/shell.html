@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block body %}
+<header class="topbar">
+  <a class="brand" href="{{ url_for('home') }}"><span class="logo">{{ icon('bars', 20) }}</span> Al Ghalib</a>
+  <div class="top-right">
+    <span class="tb-icon">{{ icon('help', 20) }}</span>
+    <span class="tb-icon">{{ icon('bell', 20) }}</span>
+    <span class="vdivider"></span>
+    <div class="me">
+      <span class="avatar">{{ me.full_name|initials }}</span>
+      <div class="me-text"><b>{{ me.full_name }}</b><small>{{ 'Administrator' if me.role == 'admin' else 'Employee' }}</small></div>
+    </div>
+  </div>
+</header>
+
+<aside class="sidebar">
+  <div class="side-label">{{ 'MANAGE WORKSPACE' if me.role == 'admin' else 'YOUR WORKSPACE' }}</div>
+  <nav>
+    {% if me.role == 'admin' %}
+      <a class="active" href="{{ url_for('admin') }}">{{ icon('grid') }} Overview</a>
+      <a href="{{ url_for('admin') }}#directory">{{ icon('users') }} Employees</a>
+      <a href="{{ url_for('admin') }}#directory">{{ icon('wallet') }} Payroll</a>
+      <a href="{{ url_for('admin') }}#stats">{{ icon('chart') }} Reports</a>
+    {% else %}
+      <a class="active" href="{{ url_for('dashboard') }}">{{ icon('grid') }} My dashboard</a>
+      <a href="{{ url_for('dashboard') }}#payslip">{{ icon('file') }} My payslips</a>
+      <a href="{{ url_for('dashboard') }}#profile">{{ icon('user') }} My profile</a>
+    {% endif %}
+  </nav>
+  <div class="side-bottom">
+    <div class="help-card">
+      {{ icon('headset') }}
+      <b>We're here to help</b>
+      <p>A little support for your every payday.</p>
+      <a href="#">Contact support {{ icon('ext', 12) }}</a>
+    </div>
+    <a class="side-link" href="#">{{ icon('sliders') }} Settings</a>
+    <a class="side-link" href="{{ url_for('logout') }}">{{ icon('logout') }} Sign out</a>
+    <div class="secure">{{ icon('shield', 14) }} Secure payroll workspace</div>
+  </div>
+</aside>
+
+<main class="main">
+  {% include "_flash.html" %}
+  {% block main %}{% endblock %}
+</main>
+{% endblock %}

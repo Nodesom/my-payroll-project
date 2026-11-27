@@ -1,0 +1,160 @@
+{% extends "shell.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Payroll overview · Al Ghalib{% endblock %}
+{% block main %}
+<div class="page-head">
+  <div>
+    <h1>Payroll overview <span class="pill"><i class="dot"></i>Administrator</span></h1>
+    <p class="sub">Welcome back, {{ me.full_name.split()[0] }}. Here's your payroll at a glance.</p>
+  </div>
+  <div class="head-actions">
+    <span class="btn ghost static">{{ icon('calendar', 16) }} {{ month|month_label }}</span>
+    <button class="btn primary" data-open="bonusModal">{{ icon('calc', 16) }} Distribute Bonus Equally</button>
+  </div>
+</div>
+
+<div class="grid3" id="stats">
+  <div class="stat"><div class="stat-top"><span>Employees</span>{{ icon('users') }}</div>
+    <b>{{ info.count }}</b><small>Across all departments</small></div>
+  <div class="stat dark"><div class="stat-top"><span>Total Payroll Expense</span>{{ icon('wallet') }}</div>
+    <b>${{ '{:,.2f}'.format(total_payroll) }}</b><small>{{ month|month_label }} · {{ info.count }} employees</small></div>
+  <div class="stat"><div class="stat-top"><span>Bonus Pool &amp; Distribution</span>{{ icon('dollar') }}</div>
+    <b>{{ info.pool|money }}</b>
+    <small>Pool: ${{ '{:,.2f}'.format(info.pool) }} · Distributed: ${{ '{:,.2f}'.format(info.distributed) }} · Rounding: ${{ '{:,.2f}'.format(info.remainder) }}</small></div>
+</div>
+
+<section class="card flush" id="directory">
+  <div class="card-head pad">
+    <h3>Employee Directory &amp; Payroll <span class="count-pill">{{ info.count }} employees</span></h3>
+    <span class="mut">Pay period: {{ month|month_label }}</span>
+  </div>
+  <form method="get" class="toolbar">
+    <div class="search">{{ icon('search', 16) }}<input name="q" value="{{ q }}" placeholder="Search employee by name or ID..."></div>
+    <div class="tool-right">
+      <label class="btn ghost select-btn">{{ icon('sliders', 16) }}
+        <select name="dept" onchange="this.form.submit()">
+          <option value="">All departments</option>
+          {% for d in depts %}<option value="{{ d }}" {{ 'selected' if d == dept }}>{{ d }}</option>{% endfor %}
+        </select>
+      </label>
+      <button type="button" class="btn primary" data-open="empModal" data-mode="add">+ Add New Employee</button>
+    </div>
+  </form>
+  <div class="tw">
+    <table>
+      <thead><tr>
+        <th>Employee ID</th><th>Full Name</th><th>Department</th>
+        <th class="r">Base Salary</th><th class="r">Bonus</th><th class="r">Deductions</th><th class="r">Net Salary</th><th class="r">Actions</th>
+      </tr></thead>
+      <tbody>
+      {% for e in emps %}
+        <tr>
+          <td class="mut">{{ e.emp_code }}</td>
+          <td><span class="who-inline"><span class="avatar sm">{{ e.full_name|initials }}</span>{{ e.full_name }}</span></td>
+          <td class="mut">{{ e.department or '—' }}</td>
+          <td class="r">{{ e.base_salary|money }}</td>
+          <td class="r">{{ e.bonus|money }}</td>
+          <td class="r">{{ e.deductions|money }}</td>
+          <td class="r net">{{ e.net|money }}</td>
+          <td class="r actions">
+            <a href="#" class="edit" data-open="empModal" data-mode="edit"
+               data-id="{{ e.id }}" data-name="{{ e.full_name }}" data-dept="{{ e.department }}"
+               data-title="{{ e.job_title }}" data-username="{{ e.username }}"
+               data-base="{{ e.base_salary }}" data-ded="{{ e.deductions }}"
+               data-method="{{ e.payment_method }}" data-last4="{{ e.account_last4 }}">Edit</a>
+            <span class="sep">|</span>
+            <form method="post" action="{{ url_for('delete_employee', uid=e.id) }}" class="inline"
+                  onsubmit="return confirm('Delete {{ e.full_name }}?')">
+              <button class="del">Delete</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8" class="empty">{% if info.count == 0 %}No employees yet. Click “+ Add New Employee” to start.{% else %}No employees match your search.{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-foot">
+    <span>Showing {{ start }}–{{ end if end else 0 }} of {{ total }} employees</span>
+    <div class="pager">
+      {% if page > 1 %}<a class="pg wide" href="{{ url_for('admin', page=page-1, q=q or None, dept=dept or None) }}">Previous</a>
+      {% else %}<span class="pg wide off">Previous</span>{% endif %}
+      {% for p in page_nums %}
+        {% if p is none %}<span class="dots">...</span>
+        {% else %}<a class="pg {{ 'on' if p == page }}" href="{{ url_for('admin', page=p, q=q or None, dept=dept or None) }}">{{ p }}</a>{% endif %}
+      {% endfor %}
+      {% if page < pages %}<a class="pg wide" href="{{ url_for('admin', page=page+1, q=q or None, dept=dept or None) }}">Next</a>
+      {% else %}<span class="pg wide off">Next</span>{% endif %}
+    </div>
+  </div>
+</section>
+
+<!— Distribute bonus —>
+<dialog id="bonusModal">
+  <form method="post" action="{{ url_for('distribute_bonus') }}" data-count="{{ info.count }}">
+    <div class="m-head">
+      <span class="m-ic">{{ icon('calc', 22) }}</span>
+      <div><h2>Distribute Bonus Equally</h2>
+        <p>Apply the same bonus share to every employee in the {{ month|month_label }} payroll.</p></div>
+      <button type="button" class="x" data-close>{{ icon('x', 18) }}</button>
+    </div>
+    <div class="m-body">
+      <label>Total Bonus Pool ($)</label>
+      <input id="poolInput" name="pool" type="number" step="0.01" min="0" value="{{ '%.2f'|format(info.pool) }}" required>
+      <label>Recipient Scope</label>
+      <input value="All {{ info.count }} employees" readonly>
+      <div class="two-col">
+        <div><label>Distributed Total ($)</label><input id="distTotal" readonly></div>
+        <div><label>Undistributed Remainder ($)</label><input id="remainder" readonly></div>
+      </div>
+      <div class="share-box">
+        <h3>{{ icon('wallet', 20) }} Per-Employee Share: <span id="perShare">$0.00</span></h3>
+        <p>This share is applied equally to all {{ info.count }} employees. Net salaries update using each employee's existing base salary and deductions.</p>
+      </div>
+      <p class="note">{{ icon('info', 14) }} <span>Any remaining cents are not distributed because the pool cannot be divided perfectly into cents across the employees.</span></p>
+    </div>
+    <div class="m-foot">
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button class="btn primary" {{ 'disabled' if info.count == 0 }}>{{ icon('check', 16) }} Apply to All Employees</button>
+    </div>
+  </form>
+</dialog>
+
+<!— Add / edit employee —>
+<dialog id="empModal">
+  <form method="post" data-add-action="{{ url_for('add_employee') }}"
+        data-edit-action="{{ url_for('edit_employee', uid=0) }}">
+    <div class="m-head">
+      <span class="m-ic">{{ icon('user', 22) }}</span>
+      <div><h2 id="empTitle">Add New Employee</h2><p>Enter the employee's details and sign-in account.</p></div>
+      <button type="button" class="x" data-close>{{ icon('x', 18) }}</button>
+    </div>
+    <div class="m-body">
+      <div class="two-col">
+        <div><label>Full name</label><input name="full_name" required></div>
+        <div><label>Job title</label><input name="job_title"></div>
+      </div>
+      <div class="two-col">
+        <div><label>Department</label><input name="department" list="deptList"></div>
+        <div><label>Username</label><input name="username" required></div>
+      </div>
+      <datalist id="deptList">{% for d in depts %}<option value="{{ d }}">{% endfor %}</datalist>
+      <label>Password <small id="pwHint" class="mut"></small></label>
+      <input name="password" type="password" minlength="6">
+      <div class="two-col">
+        <div><label>Base salary ($)</label><input name="base_salary" type="number" step="0.01" min="0" required></div>
+        <div><label>Deductions ($)</label><input name="deductions" type="number" step="0.01" min="0" value="0"></div>
+      </div>
+      <div class="two-col">
+        <div><label>Payment method</label><input name="payment_method" value="Bank transfer"></div>
+        <div><label>Account last 4 digits</label><input name="account_last4" maxlength="4"></div>
+      </div>
+    </div>
+    <div class="m-foot">
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button class="btn primary">{{ icon('check', 16) }} Save</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
