@@ -12,6 +12,7 @@ app = Flask(__name__)
 app.secret_key = "change-this-to-any-secret-text"
 DB = "payroll.db"
 PER_PAGE = 6
+PAY_DAY=25
 
 
 # -————————————————————— database
@@ -64,6 +65,9 @@ def init_db():
 # -————————————————————— helpers
 def cur_month():
     return datetime.now().strftime("%Y-%m")
+def pay_date_for(month):
+    y, m = int(month[:4]), int(month[5:])
+    return date(y, m, min(PAY_DAY, calendar.monthrange(y, m)[1]))
 
 
 def split(pool, count):
@@ -278,6 +282,22 @@ def admin():
                            start=start, end=start + len(emps) - 1 if emps else 0,
                            month=cur_month())
 
+@app.route("/admin/payroll")
+@login_required("admin")
+def admin_payroll():
+    today = date.today()
+    with db() as con:
+        sync_current_month(con)
+        rows = con.execute(
+            "SELECT month, SUM(base) base, SUM(bonus) bonus, SUM(deductions) ded, "
+            "SUM(net) net FROM payments GROUP BY month ORDER BY month DESC").fetchall()
+    items = []
+    for r in rows:
+        d = pay_date_for(r["month"])
+        items.append({"month": r["month"], "date": d.isoformat(), "base": r["base"],
+                      "bonus": r["bonus"], "ded": r["ded"], "net": r["net"],
+                      "paid": d <= today, "days_left": (d - today).days})
+    return render_template("payroll.html", items=items, pay_day=PAY_DAY)
 
 @app.route("/admin/employees/add", methods=["POST"])
 @login_required("admin")

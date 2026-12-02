@@ -2,10 +2,8 @@
 {% from "_icons.html" import icon %}
 {% block body %}
 <header class="topbar">
-  <a class="brand" href="{{ url_for('home') }}"><span class="logo">{{ icon('bars', 20) }}</span> Al Ghalib</a>
+  <a class="brand" href="{{ url_for('home') }}"><img src="{{ url_for('static', filename='img/logo.jpeg') }}" alt="Al Ghalib Trading Agencies Co. Ltd.">{{ icon('bars', 20) }}</span> </a>
   <div class="top-right">
-    <span class="tb-icon">{{ icon('help', 20) }}</span>
-    <span class="tb-icon">{{ icon('bell', 20) }}</span>
     <span class="vdivider"></span>
     <div class="me">
       <span class="avatar">{{ me.full_name|initials }}</span>
@@ -18,9 +16,9 @@
   <div class="side-label">{{ 'MANAGE WORKSPACE' if me.role == 'admin' else 'YOUR WORKSPACE' }}</div>
   <nav>
     {% if me.role == 'admin' %}
-      <a class="active" href="{{ url_for('admin') }}">{{ icon('grid') }} Overview</a>
+      <a class="{{ 'active' if request.endpoint == 'admin' }}" href="{{ url_for('admin') }}">{{ icon('grid') }} Overview</a>
       <a href="{{ url_for('admin') }}#directory">{{ icon('users') }} Employees</a>
-      <a href="{{ url_for('admin') }}#directory">{{ icon('wallet') }} Payroll</a>
+      <a class="{{ 'active' if request.endpoint == 'admin_payroll' }}" href="{{ url_for('admin_payroll') }}">{{ icon('wallet') }} Payroll</a>
       <a href="{{ url_for('admin') }}#stats">{{ icon('chart') }} Reports</a>
     {% else %}
       <a class="active" href="{{ url_for('dashboard') }}">{{ icon('grid') }} My dashboard</a>

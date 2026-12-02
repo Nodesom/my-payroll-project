@@ -1,0 +1,39 @@
+{% extends "shell.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Payroll · Al Ghalib{% endblock %}
+{% block main %}
+<div class="page-head">
+  <div>
+    <h1>Payroll schedule</h1>
+    <p class="sub">Salaries are paid on day {{ pay_day }} of every month.</p>
+  </div>
+</div>
+<section class="card flush">
+  <div class="tw">
+    <table>
+      <thead><tr>
+        <th>Pay date</th><th>Period</th><th class="r">Base</th><th class="r">Bonus</th>
+        <th class="r">Deductions</th><th class="r">Net total</th><th class="r">Status</th>
+      </tr></thead>
+      <tbody>
+      {% for i in items %}
+        <tr>
+          <td>{{ i.date|long_date }}</td>
+          <td class="mut">{{ i.month|month_label }}</td>
+          <td class="r">{{ i.base|money }}</td>
+          <td class="r">{{ i.bonus|money }}</td>
+          <td class="r">{{ i.ded|money }}</td>
+          <td class="r net">{{ i.net|money }}</td>
+          <td class="r">
+            {% if i.paid %}<span class="count-pill">Paid</span>
+            {% else %}<span class="count-pill">In {{ i.days_left }} days</span>{% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="empty">No payroll records yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
